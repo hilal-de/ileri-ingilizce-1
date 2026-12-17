@@ -44,9 +44,13 @@ window.QUOTES = [
   { id: 'e21', k: 'end', tr: 'Bir gün bir yabancı sana yol soracak\nve sen ona İngilizce, gülümseyerek cevap vereceksin.\nO gün bu akşamı hatırla.', by: '{from}' },
   { id: 'e22', k: 'end', tr: 'Yalnızlık paylaşılmaz;\npaylaşılsa yalnızlık olmaz.', by: 'Özdemir Asaf' },
 
+  { id: 'e23', k: 'end', tr: 'Ezel, ezelden beri bilinen bir şey var:\nemek veren kazanır. Sen de kazanıyorsun.', by: '{from}' },
+  { id: 's17', k: 'start', tr: 'Adın “ezel”; başlangıcı olmayan zaman demek.\nBenim için sen de öylesin: hep vardın, hep olacaksın.\nHadi, bugünkü dersimize.', by: '{from}' },
+  { id: 'e24', k: 'end', tr: 'Sevgili Ezel’im,\nöğrendiğin her kelime seni dünyaya bir adım daha yaklaştırıyor.\nVe ben hep yanında yürüyorum.', en: 'My dearest Ezel, every word you learn is a little step closer to the world. And I’m walking beside you.', by: '{from}' },
+
   // —— Ünite bitince ——
   { id: 'u1', k: 'unit', tr: 'Kış gelirse, bahar çok mu uzaktadır?', en: 'If Winter comes, can Spring be far behind?', by: 'Percy Bysshe Shelley' },
-  { id: 'u2', k: 'unit', tr: 'Koca bir üniteyi bitirdin, {ad}.\nBen sadece bu uygulamayı hazırlattım; asıl emeği sen veriyorsun.\nTeşekkür ederim.', by: '{from}' },
+  { id: 'u2', k: 'unit', tr: 'Koca bir üniteyi bitirdin, Ezel.\nBen sadece bu uygulamayı hazırlattım; asıl emeği sen veriyorsun.\nTeşekkür ederim.', by: '{from}' },
   { id: 'u3', k: 'unit', tr: 'Dinle, bu ney nasıl şikâyet ediyor,\nayrılıklardan nasıl hikâyeler anlatıyor.', by: 'Mevlânâ, Mesnevî' },
   { id: 'u4', k: 'unit', tr: 'Bir ünite daha!\nAdımların küçük gibi görünüyor ama dönüp bak:\nne kadar uzun bir yol yürüdün.', by: '{from}' },
   { id: 'u5', k: 'unit', tr: 'Sevginin sınırı yok;\nöğrenmenin de. İkisini birden seçtiğin için seni seviyorum.', by: '{from}' },

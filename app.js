@@ -8,7 +8,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const dear = () => (C.partnerName ? C.partnerName : 'sevgilim');
+  const dear = () => (C.partnerName && Math.random() < 0.6 ? C.partnerName : 'sevgilim');
+  const myName = () => C.partnerName || 'sevgilim';
   const DAY = 864e5;
 
   /* ---------- Kayıt ---------- */
@@ -243,7 +244,7 @@
     const heat = []; for (let i = 27; i >= 0; i--) { const s = (S.days[today(new Date(Date.now() - i * DAY))] || 0) / 60; heat.push(`<i class="${s >= 40 ? 'l4' : s >= 20 ? 'l3' : s >= 8 ? 'l2' : s >= 1 ? 'l1' : ''}" title="${Math.round(s)} dk"></i>`); }
     app.innerHTML = top() + `
       <div class="card hero fancy">
-        <div class="kicker">${greet}, ${esc(dear())}</div>
+        <div class="kicker">${greet}, ${esc(myName())}</div>
         <div class="big">Bir kelime daha,<br>bir adım daha.</div>
         <div class="mt"><div class="progressbar"><i style="width:${Math.min(100, m / goal * 100)}%"></i></div>
         <small class="ui">Bugün ${m} / ${goal} dakika</small></div>

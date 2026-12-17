@@ -1,7 +1,7 @@
 // Kişisel ayarlar — burayı değiştirerek isimleri ve takip kanalını düzenleyebilirsin.
 window.CONFIG = {
-  // Uygulamayı açan kişiye hitap (boş bırakılırsa "sevgilim" der). Örn: "Ayşe"
-  partnerName: "",
+  // Uygulamayı açan kişiye hitap. Bazı yerlerde isim, bazı yerlerde "sevgilim" der (boşsa hep "sevgilim").
+  partnerName: "Ezel",
   // Uygulamayı hazırlatan / ilerlemeyi gören kişi
   fromName: "Hilal",
   // İlerleme bildirimlerinin gittiği gizli ntfy.sh kanalı (Hilal bu kanala ntfy uygulamasından abone olur)
