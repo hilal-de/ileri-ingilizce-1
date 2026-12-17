@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Takip — İleri İngilizce 1</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7b1e2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Takip">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,600&family=Lora:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  #app{padding-bottom:40px}
+  .ev{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid #eadfcd;font-family:var(--ui);font-size:.9rem}
+  .ev:last-child{border-bottom:0}
+  .ev .tm{color:var(--muted);font-size:.76rem;white-space:nowrap;min-width:84px;padding-top:2px}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:10px}
+  .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--wine2),var(--wine));min-height:2px}
+  .bars i.zero{background:#e8dcc7}
+  .bars small{font-family:var(--ui);font-size:.6rem;color:var(--muted);margin-top:3px}
+  .bars b{font-family:var(--ui);font-size:.6rem;color:var(--ink2);font-weight:600}
+  .live{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa19a;margin-right:6px;vertical-align:middle}
+  .live.on{background:#3c9a5f;box-shadow:0 0 0 4px rgba(60,154,95,.18)}
+  code{background:#f1e6d3;padding:2px 6px;border-radius:6px;font-size:.85rem;word-break:break-all}
+  details summary{cursor:pointer;font-family:var(--serif);font-size:1.3rem;font-weight:600}
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="top"><div class="brand"><b>Takip</b> <span>· İleri İngilizce 1</span></div><button class="iconbtn" id="rf" aria-label="Yenile">↻</button></div>
+  <div id="view"><div class="card center ui">Yükleniyor…</div></div>
+  <div class="card ui" style="font-size:.88rem">
+    <details><summary>İstersen anlık bildirim de al</summary>
+      <ol style="padding-left:18px">
+        <li>Telefonuna ücretsiz <b>ntfy</b> uygulamasını kur (App Store / Google Play).</li>
+        <li><b>+</b> ile abone ol; konu (topic): <code id="tp"></code> · sunucu: <code>ntfy.sh</code></li>
+        <li>Her ders, kart tekrarı, sınav provası ve çalışma oturumunda telefonuna bildirim gelir.</li>
+      </ol>
+    </details>
+    <p style="color:var(--muted);margin-bottom:0">Bu sayfa, uygulamanın gönderdiği son durumu gösterir ve gördüğü her şeyi bu cihazda saklar; o yüzden ara ara açman geçmişi eksiksiz tutar. Uygulama tarafında paylaşım kapatılırsa veri gelmez.</p>
+  </div>
+</main>
+<script src="config.js"></script>
+<script>
+(function () {
+  const C = window.CONFIG, base = C.ntfyServer + '/' + C.ntfyTopic, KEY = 'ii1_takip_v1';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const DAY = 864e5, dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  $('#tp').textContent = C.ntfyTopic;
+  const store = Object.assign({ snap: null, events: [] }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const saveStore = () => localStorage.setItem(KEY, JSON.stringify(store));
+
+  function ago(t) {
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 2) return 'az önce'; if (m < 60) return m + ' dakika önce';
+    const h = Math.round(m / 60); if (h < 24) return h + ' saat önce';
+    const d = Math.round(h / 24); return d === 1 ? 'dün' : d + ' gün önce';
+  }
+  async function poll(url) {
+    const r = await fetch(url + '/json?poll=1&since=all', { cache: 'no-store' });
+    const t = await r.text();
+    return t.trim().split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(m => m && m.event === 'message');
+  }
+  async function load() {
+    let err = null;
+    try {
+      const [evs, data] = await Promise.all([poll(base), poll(base + '-veri')]);
+      const known = new Set(store.events.map(e => e.id));
+      evs.forEach(m => { if (!known.has(m.id)) store.events.push({ id: m.id, time: m.time, msg: m.message }); });
+      store.events.sort((a, b) => b.time - a.time); store.events = store.events.slice(0, 300);
+      data.forEach(m => { try { const s = JSON.parse(m.message); if (!store.snap || s.at > store.snap.at) store.snap = s; } catch (e) { } });
+      saveStore();
+    } catch (e) { err = e; }
+    render(err);
+  }
+  function render(err) {
+    const s = store.snap, v = $('#view');
+    if (!s) { v.innerHTML = `<div class="card hero fancy"><div class="bigemo">🌱</div><h2>Henüz veri yok</h2><p class="ui">Uygulama ilk kez açılıp kullanıldığında burada görünecek.${err ? '<br><small>Bağlantı kurulamadı; ↻ ile tekrar dene.</small>' : ''}</p></div>` + eventsCard(); return; }
+    const lastT = Math.max(s.at, store.events[0] ? store.events[0].time * 1000 : 0);
+    const active = Date.now() - lastT < 20 * 60000;
+    const pct = Math.round(s.done / s.total * 100);
+    const name = s.name || 'Sevgilin';
+    // 14 gün çubuk grafik (snapshot gününe göre)
+    const ref = new Date(s.at); let bars = '', week = 0;
+    const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(ref - i * DAY), k = dkey(d), m = s.days[k] || 0; days.push({ d, m }); if (i < 7) week += m; }
+    const mx = Math.max(30, ...days.map(x => x.m));
+    bars = days.map(x => `<div><b>${x.m || ''}</b><i class="${x.m ? '' : 'zero'}" style="height:${Math.max(2, x.m / mx * 90)}%"></i><small>${x.d.toLocaleDateString('tr-TR', { weekday: 'narrow' })}</small></div>`).join('');
+    const heat = []; for (let i = 27; i >= 0; i--) { const m = s.days[dkey(new Date(ref - i * DAY))] || 0; heat.push(`<i class="${m >= 40 ? 'l4' : m >= 20 ? 'l3' : m >= 8 ? 'l2' : m >= 1 ? 'l1' : ''}" title="${m} dk"></i>`); }
+    v.innerHTML = `
+      <div class="card hero fancy">
+        <div class="kicker"><span class="live ${active ? 'on' : ''}"></span>${active ? 'Şu an çalışıyor olabilir' : 'Son çalışma ' + ago(lastT)}</div>
+        <div class="big" style="font-size:2rem">${esc(name)} %${pct} yolda</div>
+        <div class="mt"><div class="progressbar"><i style="width:${pct}%"></i></div><small class="ui">${s.done} / ${s.total} ders tamamlandı · güncelleme: ${new Date(s.at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>
+      </div>
+      <div class="grid2">
+        <div class="card stat"><div class="n">🔥 ${s.streak}</div><div class="l">Gün seri</div></div>
+        <div class="card stat"><div class="n">${dkey(ref) === dkey(new Date()) ? s.today : 0}<small style="font-size:1rem"> dk</small></div><div class="l">Bugün</div></div>
+        <div class="card stat"><div class="n">${week}<small style="font-size:1rem"> dk</small></div><div class="l">Son 7 gün</div></div>
+        <div class="card stat"><div class="n">${s.learned}<small style="font-size:1rem">/${s.cards}</small></div><div class="l">Öğrenilen kart</div></div>
+      </div>
+      <div class="card"><h3>Günlük çalışma (dk)</h3><div class="bars">${bars}</div>
+        <div class="row mt"><b class="ui" style="font-size:.8rem">Son 4 hafta</b></div><div class="heat mt">${heat.join('')}</div></div>
+      <div class="card"><h3>Üniteler</h3>${s.units.map(u => `<div class="mt"><div class="row ui" style="font-size:.88rem"><span class="sp">${esc(u[0])}</span><small>${u[1]}/${u[2]}</small></div><div class="progressbar"><i style="width:${u[1] / u[2] * 100}%"></i></div></div>`).join('')}</div>
+      <div class="card"><h3>Son bitirdiği dersler</h3>${s.last.length ? s.last.map(l => `<div class="ev"><span class="tm">${ago(l[2])}</span><span class="sp">${esc(l[0])}</span><b>%${l[1]}</b></div>`).join('') : '<p class="ui muted">Henüz ders bitmedi.</p>'}</div>
+      <div class="card ui" style="font-size:.9rem"><h3>Sınav ve yazma</h3>
+        ${s.exams.length ? `<p>Klasik sınav provaları: ${s.exams.map(e => `<span class="pill gold">${e[0]}/100</span>`).join(' ')}</p>` : '<p class="muted">Henüz sınav provası yok.</p>'}
+        <p>Yazma pratiği: <b>${s.writes[0]}</b> cümle yazdı, <b>${s.writes[1]}</b> tanesi doğru.</p>
+        <p>Tekrar bekleyen kart: <b>${s.due}</b> · Toplam puan: <b>${s.xp}</b></p></div>
+      ${eventsCard()}`;
+  }
+  function eventsCard() {
+    const ev = store.events.slice(0, 40);
+    return `<div class="card"><h3>Hareket geçmişi</h3>${ev.length ? ev.map(e => { const lines = e.msg.split('\n').filter(l => !l.startsWith('📊') && !l.startsWith('(⏰')); return `<div class="ev"><span class="tm">${new Date(e.time * 1000).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span>${esc(lines.join(' '))}</span></div>`; }).join('') : '<p class="ui muted">Henüz hareket yok.</p>'}</div>`;
+  }
+  $('#rf').onclick = () => { $('#rf').style.transform = 'rotate(360deg)'; $('#rf').style.transition = 'transform .6s'; setTimeout(() => $('#rf').style.transform = '', 650); load(); };
+  render(); load(); setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>
