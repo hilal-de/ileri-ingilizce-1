@@ -96,7 +96,7 @@
         const m = S.queue[0];
         const late = Date.now() - m.at > 120000 ? `\n(⏰ ${new Date(m.at).toLocaleString('tr-TR')})` : '';
         const r = m.data ? await fetch(`${C.ntfyServer}/${C.ntfyTopic}-veri`, { method: 'POST', body: m.body, keepalive: true })
-          : await fetch(`${C.ntfyServer}/${C.ntfyTopic}`, { method: 'POST', keepalive: true, body: m.body + late, headers: { 'Title': asciiTitle(m.title), 'Tags': m.tags } });
+          : await fetch(`${C.ntfyServer}/${C.ntfyTopic}?title=${encodeURIComponent(m.title)}&tags=${encodeURIComponent(m.tags)}`, { method: 'POST', keepalive: true, body: m.body + late });
         if (!r.ok) break;
         S.queue.shift(); save();
       }
