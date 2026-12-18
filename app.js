@@ -235,7 +235,7 @@
   }
 
   const top = (title) => `<div class="top"><div class="brand"><b>${title || 'İleri İngilizce'}</b> <span>1</span></div><button class="iconbtn" onclick="location.hash='#/settings'" aria-label="Ayarlar">⚙︎</button></div>`;
-  const shareNote = () => S.share ? `<div class="share-note"><span>💌</span><span>Çalışma ilerlemen (bitirdiğin dersler, tekrar ettiğin kartlar ve çalışma süren) <b>${esc(C.fromName)}</b> ile paylaşılıyor. Yazdığın cevaplar paylaşılmaz. <a href="#/settings">Ayarlar</a></span></div>` : '';
+  const shareNote = () => S.share && shareReady() ? `<div class="share-note"><span>💌</span><span>Çalışma ilerlemen (bitirdiğin dersler, tekrar ettiğin kartlar ve çalışma süren) <b>${esc(C.fromName)}</b> ile paylaşılıyor. Yazdığın cevaplar paylaşılmaz. <a href="#/settings">Ayarlar</a></span></div>` : '';
 
   function nextLesson() { return LESSONS.find(l => !S.done[l.id]); }
 
@@ -643,13 +643,13 @@
   /* ---------- Ayarlar ---------- */
   function settings() {
     app.innerHTML = top('Ayarlar') + `
-      <div class="card"><h3>İlerleme paylaşımı</h3><p class="ui" style="font-size:.92rem">Açıkken, ders bitirdiğinde, kart tekrar ettiğinde ve çalışma oturumun bittiğinde <b>${esc(C.fromName)}</b>’e kısa bir bildirim gider (ör. “✅ Present Simple dersini bitirdi”). Yazdığın cevapların içeriği gönderilmez.</p>
-      <label class="check"><input type="checkbox" id="sh" ${S.share ? 'checked' : ''}> Paylaşım açık</label>${S.queue.length ? `<p class="ui muted" style="font-size:.8rem">${S.queue.length} kayıt gönderilmeyi bekliyor.</p>` : ''}</div>
+      ${shareReady() ? `<div class="card"><h3>İlerleme paylaşımı</h3><p class="ui" style="font-size:.92rem">Açıkken, ders bitirdiğinde, kart tekrar ettiğinde ve çalışma oturumun bittiğinde <b>${esc(C.fromName)}</b>’e kısa bir bildirim gider (ör. “✅ Present Simple dersini bitirdi”). Yazdığın cevapların içeriği gönderilmez.</p>
+      <label class="check"><input type="checkbox" id="sh" ${S.share ? 'checked' : ''}> Paylaşım açık</label>${S.queue.length && shareReady() ? `<p class="ui muted" style="font-size:.8rem">${S.queue.length} kayıt gönderilmeyi bekliyor.</p>` : ''}</div>` : ''}
       <div class="card"><h3>Ses</h3><p class="ui" style="font-size:.9rem">Seçili ses: <b>${VOICE ? esc(VOICE.name) : 'cihaz varsayılanı'}</b></p><button class="btn soft" id="t">🔊 Deneme: “Welcome to your English course.”</button></div>
       <div class="card"><h3>Telefona uygulama olarak ekle</h3><p class="ui" style="font-size:.9rem"><b>iPhone (Safari):</b> Paylaş ⬆️ → Ana Ekrana Ekle.<br><b>Android (Chrome):</b> ⋮ menü → Ana ekrana ekle / Uygulamayı yükle.<br>İlk açılıştan sonra internetsiz de çalışır.</p></div>
       <div class="card"><h3>Bir söz göster</h3><button class="btn gold" id="qq">✦ Rastgele bir not aç</button></div>
       <div class="card"><h3>Verilerim</h3><p class="ui" style="font-size:.85rem">İlerlemen bu cihazda saklanır.</p><div class="row wrap"><button class="btn soft" id="ex">Yedeği indir</button><label class="btn soft">Yedeği yükle<input type="file" id="im" accept=".json" hidden></label></div></div>`;
-    $('#sh').onchange = e => { if (!e.target.checked) ping('Paylasim kapatildi', '🔕 İlerleme paylaşımını kapattı.', 'no_bell'); S.share = e.target.checked; save(); toast(S.share ? 'Paylaşım açık' : 'Paylaşım kapalı'); if (S.share) ping('Paylasim acildi', '💌 İlerleme paylaşımını açtı.', 'love_letter'); };
+    if ($('#sh')) $('#sh').onchange = e => { if (!e.target.checked) ping('Paylasim kapatildi', '🔕 İlerleme paylaşımını kapattı.', 'no_bell'); S.share = e.target.checked; save(); toast(S.share ? 'Paylaşım açık' : 'Paylaşım kapalı'); if (S.share) ping('Paylasim acildi', '💌 İlerleme paylaşımını açtı.', 'love_letter'); };
     $('#t').onclick = () => say('Welcome to your English course.');
     $('#qq').onclick = () => showQuote('any');
     $('#ex').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'ingilizce-yedek.json'; a.click(); };

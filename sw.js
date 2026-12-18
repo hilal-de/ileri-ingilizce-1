@@ -1,5 +1,5 @@
 // Çevrimdışı çalışma: uygulama dosyalarını önbelleğe alır.
-const CACHE = 'ii1-v4';
+const CACHE = 'ii1-v5';
 const FILES = ['./', './index.html', './styles.css', './config.js', './app.js', './scenes.js', './vendor/three.min.js',
   './data/core.js', './data/u1.js', './data/u2.js', './data/u3.js', './data/u4.js', './data/u5.js', './data/u6.js', './data/u7.js', './data/u8.js', './data/words.js', './data/quotes.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
