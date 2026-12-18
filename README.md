@@ -14,6 +14,6 @@ Harran Üniversitesi Aşçılık programı *İleri İngilizce 1* dersi için, İ
 - **Android (Chrome):** ⋮ menü → **Ana ekrana ekle / Uygulamayı yükle**.
 
 ## İlerleme takibi
-Uygulama, ilerlemeyi açıkça (ana sayfada yazarak) `ntfy.sh` üzerinden paylaşır. Takip sayfası: `takip.html`. Kanal adı ve isimler `config.js` içinde.
+Uygulama, ilerlemeyi açıkça (ana sayfada yazarak) Hilal'in Google Formu üzerinden paylaşır; her olay bağlı Google E-Tablo'ya bir satır olarak düşer. Takip sayfası: `takip.html`. Form/tablo adresleri ve isimler `config.js` içinde.
 
 Üçüncü taraf: three.js r128 (MIT, `vendor/three-LICENSE`).

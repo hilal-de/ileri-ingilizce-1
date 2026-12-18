@@ -4,9 +4,13 @@ window.CONFIG = {
   partnerName: "Ezel",
   // Uygulamayı hazırlatan / ilerlemeyi gören kişi
   fromName: "Hilal",
-  // İlerleme bildirimlerinin gittiği gizli ntfy.sh kanalı (Hilal bu kanala ntfy uygulamasından abone olur)
-  ntfyServer: "https://ntfy.sh",
-  ntfyTopic: "ileri-ing-c5a2df411fad",
+  // İlerleme paylaşımı: Hilal'in Google Formu (her olay bir satır) ve formun bağlı olduğu tablo.
+  share: {
+    formAction: "",   // https://docs.google.com/forms/d/e/<ID>/formResponse
+    fieldOlay: "",    // entry.123456789  (okunur olay metni)
+    fieldVeri: "",    // entry.987654321  (takip sayfası için durum verisi)
+    sheetCsv: ""      // tablonun CSV adresi (takip sayfası buradan okur)
+  },
   // Günlük hedef (dakika)
   dailyGoal: 25
 };

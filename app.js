@@ -59,7 +59,7 @@
     return n;
   }
 
-  /* ---------- İlerleme paylaşımı (ntfy) ---------- */
+  /* ---------- İlerleme paylaşımı (Google Form) ---------- */
   function summaryLine() {
     const done = Object.keys(S.done).length, total = LESSONS.length;
     const known = Object.values(S.cards).filter(c => c.reps >= 2).length;
@@ -79,32 +79,36 @@
       writes: Object.values(S.writes).reduce((a, w) => [a[0] + w.n, a[1] + w.ok], [0, 0])
     };
   }
+  // Paylaşım: her olay, Hilal'in Google Formu'na bir satır olarak gönderilir (olay metni + güncel durum).
+  // Form henüz ayarlanmadıysa olaylar cihazda birikir, ayar yapılınca hepsi gönderilir.
+  const SH = C.share || {};
+  const shareReady = () => !!(SH.formAction && SH.fieldOlay && SH.fieldVeri);
   function ping(title, body, tags) {
-    if (!S.share || !C.ntfyTopic) return;
-    S.queue = S.queue.filter(m => !m.data);
-    S.queue.push({ title, body: body + '\n' + summaryLine(), tags: tags || 'books', at: Date.now() });
-    S.queue.push({ data: true, body: JSON.stringify(snapshot()), at: Date.now() });
-    if (S.queue.length > 30) S.queue = S.queue.slice(-30);
+    if (!S.share) return;
+    S.queue = (S.queue || []).filter(m => !m.data);
+    S.queue.push({ title, body, at: Date.now() });
+    if (S.queue.length > 80) S.queue = S.queue.slice(-80);
     save(); flush();
   }
   let flushing = false;
   async function flush() {
-    if (flushing || !S.queue.length || !navigator.onLine) return;
+    if (flushing || !S.queue.length || !navigator.onLine || !shareReady()) return;
     flushing = true;
+    S.queue = S.queue.filter(m => !m.data);
     try {
       while (S.queue.length) {
         const m = S.queue[0];
-        const late = Date.now() - m.at > 120000 ? `\n(⏰ ${new Date(m.at).toLocaleString('tr-TR')})` : '';
-        const r = m.data ? await fetch(`${C.ntfyServer}/${C.ntfyTopic}-veri`, { method: 'POST', body: m.body, keepalive: true })
-          : await fetch(`${C.ntfyServer}/${C.ntfyTopic}?title=${encodeURIComponent(m.title)}&tags=${encodeURIComponent(m.tags)}`, { method: 'POST', keepalive: true, body: m.body + late });
-        if (!r.ok) break;
+        const veri = Object.assign(snapshot(), { ev: { t: m.title, b: m.body, at: m.at } });
+        const f = new URLSearchParams();
+        f.append(SH.fieldOlay, m.body + '\n' + summaryLine());
+        f.append(SH.fieldVeri, JSON.stringify(veri));
+        // Google Formları tarayıcıdan "no-cors" ile kabul eder; yanıt okunamaz ama ağ hatası olursa istisna fırlar.
+        await fetch(SH.formAction, { method: 'POST', mode: 'no-cors', body: f });
         S.queue.shift(); save();
       }
     } catch (e) { }
     flushing = false;
   }
-  // ntfy başlık başlığı ASCII olmalı; Türkçe harfleri sadeleştir
-  function asciiTitle(s) { return s.replace(/[çÇğĞıİöÖşŞüÜ]/g, c => ({ ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U' }[c])).replace(/[^\x20-\x7E]/g, '').trim(); }
   addEventListener('online', flush);
   function pingStart() { if (Date.now() - S.lastStartPing > 45 * 60000) { S.lastStartPing = Date.now(); save(); ping('Calismaya basladi', '📖 Uygulamayı açtı ve çalışmaya başladı.', 'open_book'); } }
   document.addEventListener('visibilitychange', () => {
@@ -640,7 +644,7 @@
   function settings() {
     app.innerHTML = top('Ayarlar') + `
       <div class="card"><h3>İlerleme paylaşımı</h3><p class="ui" style="font-size:.92rem">Açıkken, ders bitirdiğinde, kart tekrar ettiğinde ve çalışma oturumun bittiğinde <b>${esc(C.fromName)}</b>’e kısa bir bildirim gider (ör. “✅ Present Simple dersini bitirdi”). Yazdığın cevapların içeriği gönderilmez.</p>
-      <label class="check"><input type="checkbox" id="sh" ${S.share ? 'checked' : ''}> Paylaşım açık</label>${S.queue.length ? `<p class="ui muted" style="font-size:.8rem">${S.queue.length} bildirim internet bekliyor.</p>` : ''}</div>
+      <label class="check"><input type="checkbox" id="sh" ${S.share ? 'checked' : ''}> Paylaşım açık</label>${S.queue.length ? `<p class="ui muted" style="font-size:.8rem">${S.queue.length} kayıt gönderilmeyi bekliyor.</p>` : ''}</div>
       <div class="card"><h3>Ses</h3><p class="ui" style="font-size:.9rem">Seçili ses: <b>${VOICE ? esc(VOICE.name) : 'cihaz varsayılanı'}</b></p><button class="btn soft" id="t">🔊 Deneme: “Welcome to your English course.”</button></div>
       <div class="card"><h3>Telefona uygulama olarak ekle</h3><p class="ui" style="font-size:.9rem"><b>iPhone (Safari):</b> Paylaş ⬆️ → Ana Ekrana Ekle.<br><b>Android (Chrome):</b> ⋮ menü → Ana ekrana ekle / Uygulamayı yükle.<br>İlk açılıştan sonra internetsiz de çalışır.</p></div>
       <div class="card"><h3>Bir söz göster</h3><button class="btn gold" id="qq">✦ Rastgele bir not aç</button></div>

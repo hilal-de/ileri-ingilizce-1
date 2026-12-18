@@ -34,24 +34,23 @@
   <div class="top"><div class="brand"><b>Takip</b> <span>· İleri İngilizce 1</span></div><button class="iconbtn" id="rf" aria-label="Yenile">↻</button></div>
   <div id="view"><div class="card center ui">Yükleniyor…</div></div>
   <div class="card ui" style="font-size:.88rem">
-    <details><summary>İstersen anlık bildirim de al</summary>
+    <details><summary>İstersen e-postayla da haber al</summary>
       <ol style="padding-left:18px">
-        <li>Telefonuna ücretsiz <b>ntfy</b> uygulamasını kur (App Store / Google Play).</li>
-        <li><b>+</b> ile abone ol; konu (topic): <code id="tp"></code> · sunucu: <code>ntfy.sh</code></li>
-        <li>Her ders, kart tekrarı, sınav provası ve çalışma oturumunda telefonuna bildirim gelir.</li>
+        <li>Google Formlar'da takip formunu aç → <b>Yanıtlar</b> sekmesi.</li>
+        <li>⋮ menüsünden <b>“Yeni yanıtlar için e-posta bildirimi al”</b>ı seç.</li>
+        <li>Ezel her ders bitirdiğinde ya da tekrar yaptığında e-postana bildirim gelir. Tüm geçmiş, formun bağlı olduğu Google E-Tablo'da da satır satır durur.</li>
       </ol>
     </details>
-    <p style="color:var(--muted);margin-bottom:0">Bu sayfa, uygulamanın gönderdiği son durumu gösterir ve gördüğü her şeyi bu cihazda saklar; o yüzden ara ara açman geçmişi eksiksiz tutar. Uygulama tarafında paylaşım kapatılırsa veri gelmez.</p>
+    <p style="color:var(--muted);margin-bottom:0">Bu sayfa, uygulamanın Google E-Tablo'ya yazdığı kayıtları okur; geçmiş kalıcıdır. Uygulama tarafında paylaşım kapatılırsa yeni veri gelmez.</p>
   </div>
 </main>
 <script src="config.js"></script>
 <script>
 (function () {
-  const C = window.CONFIG, base = C.ntfyServer + '/' + C.ntfyTopic, KEY = 'ii1_takip_v1';
+  const C = window.CONFIG, SH = C.share || {}, KEY = 'ii1_takip_v2';
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DAY = 864e5, dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  $('#tp').textContent = C.ntfyTopic;
   const store = Object.assign({ snap: null, events: [] }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const saveStore = () => localStorage.setItem(KEY, JSON.stringify(store));
 
@@ -61,26 +60,45 @@
     const h = Math.round(m / 60); if (h < 24) return h + ' saat önce';
     const d = Math.round(h / 24); return d === 1 ? 'dün' : d + ' gün önce';
   }
-  async function poll(url) {
-    const r = await fetch(url + '/json?poll=1&since=all', { cache: 'no-store' });
-    const t = await r.text();
-    return t.trim().split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(m => m && m.event === 'message');
+  // RFC 4180 CSV ayrıştırıcı (tırnaklı hücreler, virgül ve satır sonu içerebilir)
+  function parseCSV(t) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
   }
   async function load() {
     let err = null;
+    if (!SH.sheetCsv) { render('Takip tablosu henüz ayarlanmadı.'); return; }
     try {
-      const [evs, data] = await Promise.all([poll(base), poll(base + '-veri')]);
+      const r = await fetch(SH.sheetCsv + (SH.sheetCsv.includes('?') ? '&' : '?') + '_=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const rows = parseCSV(await r.text());
+      const head = rows.shift() || [];
+      let vi = head.findIndex(h => /veri/i.test(h));
+      if (vi < 0) vi = head.length - 1;
       const known = new Set(store.events.map(e => e.id));
-      evs.forEach(m => { if (!known.has(m.id)) store.events.push({ id: m.id, time: m.time, msg: m.message }); });
-      store.events.sort((a, b) => b.time - a.time); store.events = store.events.slice(0, 300);
-      data.forEach(m => { try { const s = JSON.parse(m.message); if (!store.snap || s.at > store.snap.at) store.snap = s; } catch (e) { } });
+      rows.forEach(row => {
+        let s; try { s = JSON.parse(row[vi]); } catch (e) { return; }
+        if (!s || !s.at) return;
+        if (!store.snap || s.at > store.snap.at) store.snap = s;
+        if (s.ev) { const id = s.ev.at + '|' + s.ev.t; if (!known.has(id)) { known.add(id); store.events.push({ id, time: s.ev.at / 1000, msg: s.ev.b }); } }
+      });
+      store.events.sort((a, b) => b.time - a.time); store.events = store.events.slice(0, 500);
       saveStore();
     } catch (e) { err = e; }
     render(err);
   }
   function render(err) {
     const s = store.snap, v = $('#view');
-    if (!s) { v.innerHTML = `<div class="card hero fancy"><div class="bigemo">🌱</div><h2>Henüz veri yok</h2><p class="ui">Uygulama ilk kez açılıp kullanıldığında burada görünecek.${err ? '<br><small>Bağlantı kurulamadı; ↻ ile tekrar dene.</small>' : ''}</p></div>` + eventsCard(); return; }
+    if (!s) { v.innerHTML = `<div class="card hero fancy"><div class="bigemo">🌱</div><h2>Henüz veri yok</h2><p class="ui">Uygulama ilk kez açılıp kullanıldığında burada görünecek.${err ? `<br><small>${typeof err === 'string' ? esc(err) : 'Bağlantı kurulamadı; ↻ ile tekrar dene.'}</small>` : ''}</p></div>` + eventsCard(); return; }
     const lastT = Math.max(s.at, store.events[0] ? store.events[0].time * 1000 : 0);
     const active = Date.now() - lastT < 20 * 60000;
     const pct = Math.round(s.done / s.total * 100);
